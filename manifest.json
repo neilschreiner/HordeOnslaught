@@ -1,0 +1,11 @@
+{
+  "name": "Horde Onslaught",
+  "short_name": "Horde Onslaught",
+  "description": "Free, ad-free lane-runner shooter with Bridge, Jungle, and City areas.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": []
+}

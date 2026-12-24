@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Horde Onslaught — Free Lane Runner Shooter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1120;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 25%, #1e293b 0%, #090d16 78%);
+    }
+
+    #gameWrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      max-height: 920px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+      background: #111827;
+    }
+
+    @media (min-width: 560px) and (min-height: 680px) {
+      #gameWrap {
+        height: min(96vh, 920px);
+        border-radius: 22px;
+        border: 2px solid rgba(148, 163, 184, 0.22);
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 14px 8px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 5;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.78);
+      color: #f8fafc;
+      border-radius: 999px;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn:hover { background: rgba(30, 41, 59, 0.92); }
+
+    #progressWrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #progressBar {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+    }
+
+    #progressFill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #3b82f6, #f59e0b);
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 18px;
+      background: linear-gradient(180deg, rgba(9, 13, 22, 0.62) 0%, rgba(9, 13, 22, 0.86) 100%);
+      backdrop-filter: blur(5px);
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 410px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 20px;
+      position: relative;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      line-height: 1.05;
+      background: linear-gradient(180deg, #ffffff 0%, #93c5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 6px 24px rgba(59, 130, 246, 0.35);
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      margin-top: -6px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    /* Theme cards */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .theme-card {
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.72);
+      color: #f8fafc;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .theme-card:hover { transform: translateY(-1px); }
+    .theme-card.active {
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.35);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .theme-swatch {
+      width: 100%;
+      height: 36px;
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .theme-name {
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .theme-sub {
+      font-size: 10px;
+      color: #cbd5e1;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    /* Mode toggle */
+    .mode-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.72);
+      color: #e2e8f0;
+      padding: 9px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .mode-btn.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.22);
+      color: #fef3c7;
+    }
+
+    /* Upgrades */
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .up-btn {
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.8);
+      color: #f8fafc;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease;
+    }
+    .up-btn:active { transform: scale(0.95); }
+    .up-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .up-btn:not(:disabled):hover { border-color: #fbbf24; }
+    .up-title { font-size: 11px; font-weight: 700; color: #e2e8f0; }
+    .up-lvl { font-size: 10px; color: #93c5fd; font-weight: 700; }
+    .up-cost { font-size: 11px; color: #fbbf24; font-weight: 800; }
+
+    /* Primary Button */
+    .play-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .play-btn:hover { filter: brightness(1.08); }
+    .play-btn:active { transform: translateY(1px) scale(0.99); }
+
+    .secondary-btn {
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.72);
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: rgba(51, 65, 85, 0.85); }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .stat-box {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+    .stat-val { font-size: 18px; font-weight: 900; color: #f8fafc; }
+    .stat-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8; font-weight: 700; }
+
+    .hint-line {
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .info-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .info-btn:hover { background: rgba(51, 65, 85, 0.95); }
+    .info-btn:active { transform: scale(0.92); }
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+    .info-item {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .info-item strong { color: #93c5fd; }
+
+    .coin-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="gameWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Active HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-row">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="pill" id="stagePill">Stage 1</span>
+            <span class="pill" id="coinPill">🪙 0</span>
+            <span class="pill hidden" id="formPill" style="border-color:#c084fc; color:#f3e8ff;">▲ DELTA 10s</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="pill" id="scorePill">0</span>
+            <button class="icon-btn" id="muteBtn" title="Toggle Sound">🔊</button>
+            <button class="icon-btn" id="menuBtn" title="Back to Menu">☰</button>
+          </div>
+        </div>
+        <div id="progressWrap">
+          <span style="font-size:12px; font-weight:800; color:#e2e8f0; min-width:44px;" id="progressText">0%</span>
+          <div id="progressBar"><div id="progressFill"></div></div>
+          <span style="font-size:15px;" id="progressIcon">👹</span>
+        </div>
+      </div>
+
+      <!-- Start Menu Overlay -->
+      <div id="startOverlay" class="overlay">
+        <div class="card">
+          <button class="info-btn" id="openInfoBtn" title="How to Play">?</button>
+          <div class="title">HORDE ONSLAUGHT</div>
+          <div class="subtitle">Free, ad-free lane shooter. Grow your squad, smash barrels, stop the boss.</div>
+
+          <div>
+            <div class="section-label">Choose Your Area</div>
+            <div class="theme-grid" id="themeGrid">
+              <button class="theme-card active" data-theme="bridge">
+                <div class="theme-swatch" style="height:48px;background:#38bdf8;">
+                  <svg viewBox="0 0 120 52" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                      <linearGradient id="skyB" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#1e3a5f"/>
+                        <stop offset="100%" stop-color="#64a6bd"/>
+                      </linearGradient>
+                    </defs>
+                    <rect width="120" height="52" fill="url(#skyB)"/>
+                    <rect y="36" width="120" height="16" fill="#0f766e"/>
+                    <path d="M0 36 L18 22 L38 22 L52 36 Z" fill="#166534"/>
+                    <path d="M74 36 L90 19 L120 20 L120 36 Z" fill="#14532d"/>
+                    <!-- 2D Side-view Stone Bridge -->
+                    <rect x="0" y="37" width="120" height="15" fill="#0e7490"/>
+                    <!-- Stone bridge wall & deck -->
+                    <rect x="0" y="21" width="120" height="19" fill="#b8b2a6"/>
+                    <!-- Stone masonry course lines -->
+                    <path d="M0 26 H120 M0 31 H120 M16 21 V26 M40 21 V26 M64 21 V26 M88 21 V26 M28 26 V31 M52 26 V31 M76 26 V31 M100 26 V31" stroke="#78716c" stroke-width="0.7" opacity="0.65"/>
+                    <!-- Three crisp semicircular arches cutting down to river -->
+                    <path d="M18 40 L18 33 A11 11 0 0 1 40 33 L40 40 Z" fill="#38bdf8" stroke="#57534e" stroke-width="1.2"/>
+                    <path d="M18 40 L18 37 H40 V40 Z" fill="#0e7490"/>
+                    <path d="M49 40 L49 33 A11 11 0 0 1 71 33 L71 40 Z" fill="#38bdf8" stroke="#57534e" stroke-width="1.2"/>
+                    <path d="M49 40 L49 37 H71 V40 Z" fill="#0e7490"/>
+                    <path d="M80 40 L80 33 A11 11 0 0 1 102 33 L102 40 Z" fill="#38bdf8" stroke="#57534e" stroke-width="1.2"/>
+                    <path d="M80 40 L80 37 H102 V40 Z" fill="#0e7490"/>
+                    <!-- Dark stone coping / parapet blocks along top -->
+                    <rect x="0" y="18" width="120" height="3.5" fill="#78716c"/>
+                    <rect x="0" y="15.5" width="12" height="2.5" fill="#a8a29e"/>
+                    <rect x="18" y="15.5" width="12" height="2.5" fill="#a8a29e"/>
+                    <rect x="36" y="15.5" width="12" height="2.5" fill="#a8a29e"/>
+                    <rect x="54" y="15.5" width="12" height="2.5" fill="#a8a29e"/>
+                    <rect x="72" y="15.5" width="12" height="2.5" fill="#a8a29e"/>
+                    <rect x="90" y="15.5" width="12" height="2.5" fill="#a8a29e"/>
+                    <rect x="108" y="15.5" width="12" height="2.5" fill="#a8a29e"/>
+                    <!-- Pier feet & water ripples -->
+                    <rect x="0" y="38" width="18" height="3" fill="#57534e"/>
+                    <rect x="40" y="38" width="9" height="3" fill="#57534e"/>
+                    <rect x="71" y="38" width="9" height="3" fill="#57534e"/>
+                    <rect x="102" y="38" width="18" height="3" fill="#57534e"/>
+                    <path d="M8 45 H28 M50 47 H72 M86 44 H110" stroke="#bae6fd" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+                  </svg>
+                </div>
+                <div class="theme-name">Stone Bridge</div>
+                <div class="theme-sub">Soldiers, Knights &amp; Catapults</div>
+              </button>
+              <button class="theme-card" data-theme="jungle">
+                <div class="theme-swatch" style="height:48px;background:#14532d;">
+                  <svg viewBox="0 0 120 52" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+                    <rect width="120" height="52" fill="#0d3b20"/>
+                    <ellipse cx="22" cy="18" rx="28" ry="20" fill="#14532d"/>
+                    <ellipse cx="98" cy="16" rx="30" ry="22" fill="#14532d"/>
+                    <path d="M46 52 L54 24 L66 24 L74 52 Z" fill="#b45309"/>
+                    <path d="M51 52 L56 26 L64 26 L69 52 Z" fill="#ca8a04"/>
+                    <!-- Overgrown foliage & vines -->
+                    <circle cx="14" cy="40" r="16" fill="#15803d"/>
+                    <circle cx="106" cy="42" r="18" fill="#15803d"/>
+                    <circle cx="34" cy="48" r="12" fill="#16a34a"/>
+                    <circle cx="88" cy="48" r="13" fill="#16a34a"/>
+                    <path d="M18 0 Q24 18 16 32 M40 0 Q35 14 42 26 M82 0 Q88 15 80 28 M104 0 Q96 18 106 34" stroke="#22c55e" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="28" cy="10" rx="16" ry="8" fill="#16a34a" transform="rotate(-12 28 10)"/>
+                    <ellipse cx="94" cy="9" rx="18" ry="8" fill="#16a34a" transform="rotate(14 94 9)"/>
+                    <circle cx="48" cy="18" r="2.2" fill="#fde047" opacity="0.8"/>
+                    <circle cx="72" cy="30" r="1.8" fill="#fde047" opacity="0.7"/>
+                  </svg>
+                </div>
+                <div class="theme-name">Jungle Path</div>
+                <div class="theme-sub">Spiders, Snakes &amp; Monkeys</div>
+              </button>
+              <button class="theme-card" data-theme="city">
+                <div class="theme-swatch" style="height:48px;background:#0f172a;">
+                  <svg viewBox="0 0 120 52" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+                    <rect width="120" height="52" fill="#1e293b"/>
+                    <!-- Skyline -->
+                    <rect x="4" y="10" width="18" height="42" fill="#0f172a"/>
+                    <rect x="24" y="4" width="20" height="48" fill="#334155"/>
+                    <rect x="76" y="6" width="20" height="46" fill="#334155"/>
+                    <rect x="98" y="12" width="18" height="40" fill="#0f172a"/>
+                    <!-- Lit windows -->
+                    <path d="M8 15h3v3H8zm6 0h3v3h-3zm-6 7h3v3H8zm6 0h3v3h-3zM28 10h4v4h-4zm8 0h4v4h-4zm-8 8h4v4h-4zm8 8h4v4h-4zM80 12h4v4h-4zm8 0h4v4h-4zm-8 8h4v4h-4zm8 8h4v4h-4z" fill="#fde047" opacity="0.85"/>
+                    <!-- Road perspective -->
+                    <path d="M0 52 L44 26 L76 26 L120 52 Z" fill="#374151"/>
+                    <path d="M0 52 L36 26 L44 26 L10 52 Z" fill="#64748b"/>
+                    <path d="M120 52 L84 26 L76 26 L110 52 Z" fill="#64748b"/>
+                    <path d="M60 28 L60 33 M60 36 L60 42 M60 45 L60 52" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="theme-name">City Street</div>
+                <div class="theme-sub">Walkers, Runners &amp; Brutes</div>
+              </button>
+              <button class="theme-card" data-theme="christmas">
+                <div class="theme-swatch" style="height:48px;background:#0c1e3a;">
+                  <svg viewBox="0 0 120 52" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+                    <rect width="120" height="52" fill="#0c1e3a"/>
+                    <path d="M0 40 Q30 34 60 39 Q90 33 120 39 L120 52 L0 52 Z" fill="#e0f2fe"/>
+                    <circle cx="16" cy="10" r="1.5" fill="#fff"/>
+                    <circle cx="38" cy="14" r="1.2" fill="#fff"/>
+                    <circle cx="86" cy="8" r="1.6" fill="#fff"/>
+                    <circle cx="104" cy="18" r="1.2" fill="#fff"/>
+                    <circle cx="62" cy="7" r="1" fill="#fde047"/>
+                    <!-- Santa (left) -->
+                    <rect x="28" y="25" width="22" height="20" rx="6" fill="#dc2626"/>
+                    <rect x="28" y="34" width="22" height="3.5" fill="#0f172a"/>
+                    <rect x="37" y="33.5" width="5" height="4.5" fill="#fde047"/>
+                    <circle cx="39" cy="20" r="7.5" fill="#fde68a"/>
+                    <path d="M32 21 A7.5 7 0 0 0 46 21 Z" fill="#f8fafc"/>
+                    <path d="M31 16 L47 16 L39 5 Z" fill="#dc2626"/>
+                    <rect x="31" y="15" width="16" height="3" rx="1.5" fill="#fff"/>
+                    <circle cx="39" cy="4.5" r="2.2" fill="#fff"/>
+                    <!-- Reindeer / Rudolph (right) -->
+                    <rect x="66" y="29" width="26" height="14" rx="5" fill="#92400e"/>
+                    <rect x="69" y="40" width="4" height="8" rx="1.5" fill="#78350f"/>
+                    <rect x="85" y="40" width="4" height="8" rx="1.5" fill="#78350f"/>
+                    <rect x="67" y="19" width="9" height="13" rx="4" fill="#92400e"/>
+                    <circle cx="75" cy="20" r="7" fill="#92400e"/>
+                    <path d="M72 14 L67 6 M69 10 L72 8 M78 14 L84 6 M82 10 L78 8" stroke="#e7e5e4" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="73" cy="19" r="1.4" fill="#0f172a"/>
+                    <circle cx="81.5" cy="22" r="2.8" fill="#ef4444"/>
+                  </svg>
+                </div>
+                <div class="theme-name">Christmas</div>
+                <div class="theme-sub">Santa, Reindeer &amp; Snowmen</div>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label">Mode</div>
+            <div class="mode-row">
+              <button class="mode-btn active" id="modeStagesBtn" data-mode="stages">Boss Stages</button>
+              <button class="mode-btn" id="modeEndlessBtn" data-mode="endless">Endless Wave</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="coin-strip" style="margin-bottom:2px;">
+              <span class="section-label" style="margin:0;">Upgrades</span>
+              <span id="menuCoins">🪙 0</span>
+            </div>
+            <div style="font-size:10.5px; color:#94a3b8; margin-bottom:6px; line-height:1.3;">
+              <div>Earn coins: +1 every 3 kills • +4 per barrel • +25 boss • stage clear bonus</div>
+              <div style="color:#64748b; margin-top:1px;">Progress &amp; upgrades are saved locally in your browser.</div>
+            </div>
+            <div class="upgrade-grid">
+              <button class="up-btn" id="upSquad">
+                <span class="up-title">Start Squad</span>
+                <span class="up-lvl" id="upSquadLvl">Lv 1</span>
+                <span class="up-cost" id="upSquadCost">🪙 25</span>
+              </button>
+              <button class="up-btn" id="upRate">
+                <span class="up-title">Fire Rate</span>
+                <span class="up-lvl" id="upRateLvl">Lv 1</span>
+                <span class="up-cost" id="upRateCost">🪙 30</span>
+              </button>
+              <button class="up-btn" id="upDmg">
+                <span class="up-title">Damage</span>
+                <span class="up-lvl" id="upDmgLvl">Lv 1</span>
+                <span class="up-cost" id="upDmgCost">🪙 35</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="play-btn" id="startBtn">START BATTLE</button>
+          <div class="hint-line">Drag / touch left &amp; right, or use A / D &amp; Arrow keys • Auto-fire always on</div>
+        </div>
+      </div>
+
+      <!-- End Overlay (Victory / Defeat) -->
+      <div id="endOverlay" class="overlay hidden">
+        <div class="card">
+          <div class="title" id="endTitle">STAGE CLEAR!</div>
+          <div class="subtitle" id="endSub">The boss fell before your squad.</div>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-val" id="endScore">0</div>
+              <div class="stat-lbl">Score</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="endKills">0</div>
+              <div class="stat-lbl">Defeated</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="endCoins">+0</div>
+              <div class="stat-lbl">Coins</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="coin-strip" style="margin-bottom:2px;">
+              <span class="section-label" style="margin:0;">Upgrades</span>
+              <span id="endMenuCoins">🪙 0</span>
+            </div>
+            <div style="font-size:10.5px; color:#94a3b8; margin-bottom:6px; line-height:1.25;">Earn coins: +1 every 3 kills • +4 per barrel • +25 boss • stage clear bonus.</div>
+            <div class="upgrade-grid">
+              <button class="up-btn" id="endUpSquad">
+                <span class="up-title">Start Squad</span>
+                <span class="up-lvl" id="endUpSquadLvl">Lv 1</span>
+                <span class="up-cost" id="endUpSquadCost">🪙 25</span>
+              </button>
+              <button class="up-btn" id="endUpRate">
+                <span class="up-title">Fire Rate</span>
+                <span class="up-lvl" id="endUpRateLvl">Lv 1</span>
+                <span class="up-cost" id="endUpRateCost">🪙 30</span>
+              </button>
+              <button class="up-btn" id="endUpDmg">
+                <span class="up-title">Damage</span>
+                <span class="up-lvl" id="endUpDmgLvl">Lv 1</span>
+                <span class="up-cost" id="endUpDmgCost">🪙 35</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="play-btn" id="retryBtn">NEXT STAGE</button>
+          <button class="secondary-btn" id="backToMenuBtn">Change Area / Mode</button>
+        </div>
+      </div>
+
+      <!-- Info / How to Play Overlay -->
+      <div id="infoOverlay" class="overlay hidden">
+        <div class="card">
+          <div class="title" style="font-size:24px;">HOW TO PLAY</div>
+          <div class="info-list">
+            <div class="info-item"><strong>Controls:</strong> Auto-fire is always on. Drag/touch left &amp; right or use <strong>A / D</strong> / Arrow keys to steer your squad.</div>
+            <div class="info-item"><strong>Three Lanes:</strong> Run through left <strong>+1 blue gates</strong> for steady troops, clear the center enemy stream (dodge red <strong>−X</strong> gates), and shoot right <strong>bonus barrels / gift boxes</strong> for big squad boosts (+15 to +33).</div>
+            <div class="info-item"><strong>Enemy Tiers:</strong> Every area has 3 enemy strengths—heavier units (Horse Knights, Catapults, Monkeys, Brute Zombies, Icicle Snowmen) take more shots and show an HP bar when damaged.</div>
+            <div class="info-item"><strong>Formation Power-Ups:</strong> Watch for fast purple tiles zipping down the lane. Catch them to shift for 10s into <strong>LINE</strong> (wide spread), <strong>COLUMN</strong> (focused +25% damage), or <strong>DELTA</strong> (fast V-wedge +18% fire rate).</div>
+            <div class="info-item"><strong>No Free Passes:</strong> Every enemy that hits your squad or slips past the bottom line deducts <strong>1 troop</strong>. Hit 0 and the run ends.</div>
+            <div class="info-item"><strong>Unlimited Stages (+28% Scaling):</strong> Each cleared stage gets tougher—more enemy &amp; boss HP (Boss starts at 500 HP), larger waves, slightly faster foes, tougher barrels, and bigger clear bonuses (30 + stage × 12 coins).</div>
+            <div class="info-item"><strong>Upgrades &amp; Coins:</strong> Earn coins every 3 kills (+1), breaking barrels/gifts (+4), defeating bosses (+25), and clearing stages (30 + stage × 12). Spend them on permanent Start Squad, Fire Rate, and Damage upgrades saved in your browser.</div>
+          </div>
+          <button class="play-btn" id="closeInfoBtn">GOT IT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ---------- Themes ----------
+      const THEMES = {
+        bridge: {
+          id: "bridge",
+          name: "Stone Bridge",
+          skyTop: "#1f3b4d",
+          skyBottom: "#5c7d78",
+          outerBg: "#12343b",
+          outerStripe: "#16424a",
+          sideFill: "#205130",
+          sideAccent: "#2f6f3e",
+          sideWall: "#94a3b8",
+          sideWallDark: "#64748b",
+          laneBase: "#d8d4cc",
+          laneAlt: "#ccc7be",
+          laneLine: "#a8a29e",
+          edgeTrim: "#78716c",
+          barrelBody: "#eab308",
+          barrelStripe: "#92400e",
+          barrelLabel: "BARREL",
+          enemyColor: "#dc2626",
+          enemyShade: "#991b1b",
+          enemyAccent: "#fca5a5",
+          enemyType: "soldier",
+          bossName: "ORC WARLORD",
+          bossBody: "#65a30d",
+          bossDark: "#365314",
+          bossArmor: "#64748b",
+          bossType: "orc",
+          decor: "pillar",
+          progressIcon: "👹"
+        },
+        jungle: {
+          id: "jungle",
+          name: "Jungle Path",
+          skyTop: "#0f2e1c",
+          skyBottom: "#3d6b35",
+          outerBg: "#0d2918",
+          outerStripe: "#143d23",
+          sideFill: "#14532d",
+          sideAccent: "#16a34a",
+          sideWall: "#78350f",
+          sideWallDark: "#451a03",
+          laneBase: "#c2934c",
+          laneAlt: "#b58640",
+          laneLine: "#926227",
+          edgeTrim: "#5c3b15",
+          barrelBody: "#b45309",
+          barrelStripe: "#fde047",
+          barrelLabel: "CRATE",
+          enemyColor: "#b91c1c",
+          enemyShade: "#7f1d1d",
+          enemyAccent: "#fdba74",
+          enemyType: "beast",
+          bossName: "ALPHA KONG",
+          bossBody: "#44403c",
+          bossDark: "#1c1917",
+          bossArmor: "#b45309",
+          bossType: "ape",
+          decor: "palm",
+          progressIcon: "🦍"
+        },
+        city: {
+          id: "city",
+          name: "City Street",
+          skyTop: "#0f172a",
+          skyBottom: "#334155",
+          outerBg: "#111827",
+          outerStripe: "#1e293b",
+          sideFill: "#475569",
+          sideAccent: "#64748b",
+          sideWall: "#cbd5e1",
+          sideWallDark: "#64748b",
+          laneBase: "#374151",
+          laneAlt: "#2f3744",
+          laneLine: "#facc15",
+          edgeTrim: "#94a3b8",
+          barrelBody: "#f59e0b",
+          barrelStripe: "#18181b",
+          barrelLabel: "DRUM",
+          enemyColor: "#e11d48",
+          enemyShade: "#881337",
+          enemyAccent: "#fecdd3",
+          enemyType: "mutant",
+          bossName: "MECH BRUTE",
+          bossBody: "#475569",
+          bossDark: "#1e293b",
+          bossArmor: "#ef4444",
+          bossType: "mech",
+          decor: "building",
+          progressIcon: "🧟"
+        },
+        christmas: {
+          id: "christmas",
+          name: "Christmas",
+          skyTop: "#0c1e3a",
+          skyBottom: "#2b5b84",
+          outerBg: "#0f2d2a",
+          outerStripe: "#16403a",
+          sideFill: "#14532d",
+          sideAccent: "#e2e8f0",
+          sideWall: "#cbd5e1",
+          sideWallDark: "#94a3b8",
+          laneBase: "#e0f2fe",
+          laneAlt: "#dbeafe",
+          laneLine: "#93c5fd",
+          edgeTrim: "#b91c1c",
+          barrelBody: "#dc2626",
+          barrelStripe: "#fde047",
+          barrelLabel: "GIFT",
+          enemyColor: "#f8fafc",
+          enemyShade: "#64748b",
+          enemyAccent: "#f97316",
+          enemyType: "snowman",
+          bossName: "GHOUL SNOWMAN",
+          bossBody: "#cbd5e1",
+          bossDark: "#334155",
+          bossArmor: "#38bdf8",
+          bossType: "ghoul_snowman",
+          decor: "pine",
+          progressIcon: "⛄"
+        }
+      };
+
+      // Tiered enemy rosters per theme (hpMult, speedMult, score, coinChance, radius)
+      const ENEMY_ROSTERS = {
+        bridge: [
+          { kind: "foot", name: "Foot Soldier", hpMult: 1.0, speedMult: 1.08, score: 10, weight: 0.56 },
+          { kind: "horse", name: "Horse Knight", hpMult: 2.5, speedMult: 1.0, score: 22, weight: 0.30 },
+          { kind: "catapult", name: "Catapult", hpMult: 4.6, speedMult: 0.72, score: 38, weight: 0.14 }
+        ],
+        jungle: [
+          { kind: "spider", name: "Spider", hpMult: 0.85, speedMult: 1.18, score: 10, weight: 0.50 },
+          { kind: "snake", name: "Snake", hpMult: 1.75, speedMult: 1.05, score: 18, weight: 0.30 },
+          { kind: "monkey", name: "Monkey", hpMult: 3.2, speedMult: 0.92, score: 30, weight: 0.20 }
+        ],
+        city: [
+          { kind: "zombie_walker", name: "Walker", hpMult: 1.0, speedMult: 0.85, score: 10, weight: 0.52 },
+          { kind: "zombie_runner", name: "Runner", hpMult: 1.55, speedMult: 1.25, score: 18, weight: 0.30 },
+          { kind: "zombie_brute", name: "Brute Zombie", hpMult: 3.6, speedMult: 0.78, score: 35, weight: 0.18 }
+        ],
+        christmas: [
+          { kind: "snow_mini", name: "Mini Snowman", hpMult: 0.9, speedMult: 1.1, score: 10, weight: 0.52 },
+          { kind: "snow_guard", name: "Frosty Guard", hpMult: 2.1, speedMult: 0.96, score: 20, weight: 0.31 },
+          { kind: "snow_ice", name: "Icicle Snowman", hpMult: 3.6, speedMult: 0.8, score: 34, weight: 0.17 }
+        ]
+      };
+
+      function pickEnemyArchetype(themeId) {
+        const list = ENEMY_ROSTERS[themeId] || ENEMY_ROSTERS.bridge;
+        const r = Math.random();
+        let acc = 0;
+        for (const item of list) {
+          acc += item.weight;
+          if (r <= acc) return item;
+        }
+        return list[0];
+      }
+
+      // Falling snow particles for Christmas mode
+      const snowflakes = Array.from({ length: 42 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.2 + Math.random() * 2.6,
+        spd: 0.04 + Math.random() * 0.09,
+        drift: (Math.random() - 0.5) * 0.04
+      }));
+
+      // ---------- Persistent Save ----------
+      const SAVE_KEY = "gate_siege_save_v1";
+      const defaultSave = {
+        coins: 0,
+        stage: 1,
+        bestScore: 0,
+        bestWave: 1,
+        upSquad: 1,
+        upRate: 1,
+        upDmg: 1,
+        theme: "bridge",
+        mode: "stages",
+        muted: false
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return { ...defaultSave };
+          return { ...defaultSave, ...JSON.parse(raw) };
+        } catch {
+          return { ...defaultSave };
+        }
+      }
+      function persistSave() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        } catch {}
+      }
+
+      const save = loadSave();
+
+      function upgradeCost(key) {
+        const lvl = save[key];
+        const base = key === "upSquad" ? 25 : key === "upRate" ? 30 : 35;
+        return Math.round(base * Math.pow(1.55, lvl - 1));
+      }
+
+      // ---------- Audio Engine (Web Audio API) ----------
+      let audioCtx = null;
+      let lastShotAudio = 0;
+
+      function ensureAudio() {
+        if (save.muted) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, endFreq, dur, type = "triangle", gainVal = 0.06) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+      }
+
+      function sfxShot() {
+        const now = performance.now();
+        if (now - lastShotAudio < 75) return;
+        lastShotAudio = now;
+        playTone(460, 180, 0.045, "square", 0.02);
+      }
+      function sfxGatePlus() {
+        playTone(520, 880, 0.11, "sine", 0.07);
+      }
+      function sfxGateMinus() {
+        playTone(220, 95, 0.18, "sawtooth", 0.08);
+      }
+      function sfxBarrelBreak() {
+        playTone(180, 55, 0.2, "square", 0.08);
+        setTimeout(() => playTone(620, 1080, 0.14, "sine", 0.07), 50);
+      }
+      function sfxKill() {
+        playTone(190, 90, 0.06, "triangle", 0.035);
+      }
+      function sfxBossSpawn() {
+        playTone(110, 55, 0.45, "sawtooth", 0.09);
+      }
+      function sfxVictory() {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => playTone(f, f, 0.18, "triangle", 0.07), i * 95);
+        });
+      }
+      function sfxDefeat() {
+        [260, 210, 150, 95].forEach((f, i) => {
+          setTimeout(() => playTone(f, f * 0.9, 0.22, "sawtooth", 0.065), i * 110);
+        });
+      }
+
+      // ---------- DOM Refs ----------
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const gameWrap = document.getElementById("gameWrap");
+
+      const hud = document.getElementById("hud");
+      const stagePill = document.getElementById("stagePill");
+      const coinPill = document.getElementById("coinPill");
+      const scorePill = document.getElementById("scorePill");
+      const progressText = document.getElementById("progressText");
+      const progressFill = document.getElementById("progressFill");
+      const progressIcon = document.getElementById("progressIcon");
+      const formPill = document.getElementById("formPill");
+      const muteBtn = document.getElementById("muteBtn");
+      const menuBtn = document.getElementById("menuBtn");
+
+      const startOverlay = document.getElementById("startOverlay");
+      const endOverlay = document.getElementById("endOverlay");
+      const startBtn = document.getElementById("startBtn");
+      const retryBtn = document.getElementById("retryBtn");
+      const backToMenuBtn = document.getElementById("backToMenuBtn");
+      const infoOverlay = document.getElementById("infoOverlay");
+      const openInfoBtn = document.getElementById("openInfoBtn");
+      const closeInfoBtn = document.getElementById("closeInfoBtn");
+      const themeCards = Array.from(document.querySelectorAll(".theme-card"));
+      const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+
+      // ---------- Game State ----------
+      let W = 460;
+      let H = 820;
+      let DPR = 1;
+
+      function resize() {
+        const rect = gameWrap.getBoundingClientRect();
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(480, Math.floor(rect.height));
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      let currentTheme = THEMES[save.theme] || THEMES.bridge;
+      let mode = save.mode || "stages";
+      let state = "menu"; // menu | playing | won | lost
+      let animTime = 0;
+      let scrollDist = 0;
+      let shakeTime = 0;
+      let shakeMag = 0;
+
+      // Player state
+      let playerX = 0; // normalized -0.88 .. 0.88
+      let targetPlayerX = 0;
+      let squadCount = 1;
+      let fireTimer = 0;
+      let squadFlash = 0;
+
+      // Run tracking
+      let runStage = 1;
+      let runTime = 0;
+      let stageDuration = 54; // seconds before boss
+      let score = 0;
+      let kills = 0;
+      let runCoins = 0;
+      let bossSpawned = false;
+      let bossDefeated = false;
+      let endlessWave = 1;
+      let endlessNextBoss = 44;
+
+      // Entities
+      let bullets = [];
+      let enemies = [];
+      let plusGates = [];
+      let negGates = [];
+        formTiles = [];
+        formTimer = 7.5;
+        activeForm = "cluster";
+        activeFormTime = 0;
+      let formTiles = [];
+      let formTimer = 0;
+      let activeForm = "cluster"; // cluster | line | column | delta
+      let activeFormTime = 0;
+      const FORMATIONS = [
+        { id: "line", label: "LINE", icon: "═", color: "#06b6d4" },
+        { id: "column", label: "COLUMN", icon: "║", color: "#f59e0b" },
+        { id: "delta", label: "DELTA", icon: "▲", color: "#a855f7" }
+      ];
+      let barrels = [];
+      let particles = [];
+      let popups = [];
+      let boss = null;
+
+      // Spawners
+      let plusGateTimer = 0;
+      let enemyTimer = 0;
+      let negGateTimer = 0;
+      let barrelTimer = 0;
+
+      // Input state
+      const keys = { left: false, right: false };
+      let dragging = false;
+
+      // ---------- Projection Helpers ----------
+      function getHorizonY() { return H * 0.145; }
+      function getPlayerY() { return H * 0.855; }
+      function getTopHalfW() { return W * 0.165; }
+      function getBotHalfW() { return W * 0.455; }
+
+      function project(laneX, z) {
+        // z: 0 (horizon) -> 1 (player plane)
+        const clamped = Math.max(0, Math.min(1.18, z));
+        const p = Math.pow(clamped, 1.82);
+        const hY = getHorizonY();
+        const pY = getPlayerY();
+        const y = hY + (pY - hY) * p;
+        const halfW = getTopHalfW() + (getBotHalfW() - getTopHalfW()) * p;
+        const x = W * 0.5 + laneX * halfW;
+        const scale = 0.34 + 0.86 * p;
+        return { x, y, scale, halfW, p };
+      }
+
+      function addShake(mag, dur = 0.15) {
+        shakeMag = Math.max(shakeMag, mag);
+        shakeTime = Math.max(shakeTime, dur);
+      }
+
+      function spawnPopup(laneX, z, text, color = "#fff", big = false) {
+        popups.push({
+          laneX, z, text, color, big,
+          life: 0, maxLife: big ? 1.05 : 0.72
+        });
+      }
+
+      function spawnExplosion(laneX, z, colorA = "#facc15", colorB = "#f97316", count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 0.4 + Math.random() * 1.4;
+          particles.push({
+            laneX, z,
+            vx: Math.cos(ang) * spd * 0.12,
+            vz: Math.sin(ang) * spd * 0.04,
+            vy: -30 - Math.random() * 70,
+            size: 4 + Math.random() * 7,
+            color: i % 3 === 0 ? "#fef08a" : (i % 2 === 0 ? colorA : colorB),
+            life: 0,
+            maxLife: 0.28 + Math.random() * 0.25
+          });
+        }
+      }
+
+      // ---------- UI Sync ----------
+      function syncMenus() {
+        themeCards.forEach(card => {
+          card.classList.toggle("active", card.dataset.theme === currentTheme.id);
+        });
+        modeBtns.forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.mode === mode);
+        });
+        muteBtn.textContent = save.muted ? "🔇" : "🔊";
+
+        const coinStr = `🪙 ${save.coins}`;
+        document.getElementById("menuCoins").textContent = coinStr;
+        document.getElementById("endMenuCoins").textContent = coinStr;
+
+        const updateUp = (prefix, key, labelLvl) => {
+          const cost = upgradeCost(key);
+          const btn = document.getElementById(prefix);
+          const lvlEl = document.getElementById(prefix + "Lvl");
+          const costEl = document.getElementById(prefix + "Cost");
+          lvlEl.textContent = labelLvl;
+          costEl.textContent = `🪙 ${cost}`;
+          btn.disabled = save.coins < cost;
+        };
+
+        updateUp("upSquad", "upSquad", `Start: ${save.upSquad}`);
+        updateUp("upRate", "upRate", `Lv ${save.upRate}`);
+        updateUp("upDmg", "upDmg", `Lv ${save.upDmg}`);
+
+        updateUp("endUpSquad", "upSquad", `Start: ${save.upSquad}`);
+        updateUp("endUpRate", "upRate", `Lv ${save.upRate}`);
+        updateUp("endUpDmg", "upDmg", `Lv ${save.upDmg}`);
+
+        startBtn.textContent = mode === "stages" ? `PLAY STAGE ${save.stage}` : "PLAY ENDLESS";
+        progressIcon.textContent = currentTheme.progressIcon;
+      }
+
+      function buyUpgrade(key) {
+        const cost = upgradeCost(key);
+        if (save.coins < cost) return;
+        save.coins -= cost;
+        save[key] += 1;
+        persistSave();
+        sfxGatePlus();
+        syncMenus();
+      }
+
+      // ---------- Input Binding ----------
+      themeCards.forEach(card => {
+        card.addEventListener("click", () => {
+          currentTheme = THEMES[card.dataset.theme] || THEMES.bridge;
+          save.theme = currentTheme.id;
+          persistSave();
+          syncMenus();
+        });
+      });
+
+      modeBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          mode = btn.dataset.mode;
+          save.mode = mode;
+          persistSave();
+          syncMenus();
+        });
+      });
+
+      document.getElementById("upSquad").addEventListener("click", () => buyUpgrade("upSquad"));
+      document.getElementById("upRate").addEventListener("click", () => buyUpgrade("upRate"));
+      document.getElementById("upDmg").addEventListener("click", () => buyUpgrade("upDmg"));
+      document.getElementById("endUpSquad").addEventListener("click", () => buyUpgrade("upSquad"));
+      document.getElementById("endUpRate").addEventListener("click", () => buyUpgrade("upRate"));
+      document.getElementById("endUpDmg").addEventListener("click", () => buyUpgrade("upDmg"));
+
+      openInfoBtn.addEventListener("click", () => {
+        infoOverlay.classList.remove("hidden");
+      });
+      closeInfoBtn.addEventListener("click", () => {
+        infoOverlay.classList.add("hidden");
+      });
+
+      muteBtn.addEventListener("click", () => {
+        save.muted = !save.muted;
+        persistSave();
+        syncMenus();
+      });
+
+      menuBtn.addEventListener("click", () => {
+        state = "menu";
+        hud.classList.add("hidden");
+        endOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+        syncMenus();
+      });
+
+      startBtn.addEventListener("click", () => {
+        ensureAudio();
+        startRun();
+      });
+      retryBtn.addEventListener("click", () => {
+        ensureAudio();
+        startRun();
+      });
+      backToMenuBtn.addEventListener("click", () => {
+        state = "menu";
+        hud.classList.add("hidden");
+        endOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+        syncMenus();
+      });
+
+      function pointerToLaneX(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const rel = (clientX - rect.left) / rect.width; // 0..1
+        const mapped = (rel - 0.5) * 2.15;
+        return Math.max(-0.84, Math.min(0.84, mapped));
+      }
+
+      canvas.addEventListener("pointerdown", e => {
+        if (state !== "playing") return;
+        ensureAudio();
+        dragging = true;
+        targetPlayerX = pointerToLaneX(e.clientX);
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!dragging || state !== "playing") return;
+        targetPlayerX = pointerToLaneX(e.clientX);
+      });
+      canvas.addEventListener("pointerup", () => { dragging = false; });
+      canvas.addEventListener("pointercancel", () => { dragging = false; });
+
+      window.addEventListener("keydown", e => {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+      });
+      window.addEventListener("keyup", e => {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+      });
+
+      // ---------- Run Lifecycle ----------
+      function startRun() {
+        state = "playing";
+        runStage = save.stage;
+        runTime = 0;
+        score = 0;
+        kills = 0;
+        runCoins = 0;
+        bossSpawned = false;
+        bossDefeated = false;
+        endlessWave = 1;
+        endlessNextBoss = 42;
+        stageDuration = 48 + Math.min(18, (runStage - 1) * 2);
+
+        squadCount = save.upSquad;
+        playerX = -0.1;
+        targetPlayerX = -0.1;
+        fireTimer = 0;
+        squadFlash = 0;
+
+        bullets = [];
+        enemies = [];
+        plusGates = [];
+        negGates = [];
+        barrels = [];
+        particles = [];
+        popups = [];
+        boss = null;
+
+        plusGateTimer = 0.08;
+        enemyTimer = 0.25;
+        for (let i = 0; i < 4; i++) {
+          const arch = (ENEMY_ROSTERS[currentTheme.id] || ENEMY_ROSTERS.bridge)[0];
+          const hp = Math.max(1, Math.round(1.5 * getDifficultyFactor() * arch.hpMult));
+          enemies.push({
+            laneX: -0.24 + (i % 3) * 0.22,
+            z: 0.14 + i * 0.09,
+            hp, maxHp: hp,
+            kind: arch.kind,
+            scoreVal: arch.score,
+            speed: (0.105 + Math.random() * 0.015) * arch.speedMult,
+            wobble: Math.random() * Math.PI * 2,
+            flash: 0
+          });
+        }
+        negGateTimer = 6.5;
+        barrelTimer = 2.0;
+
+        // Pre-seed a few left +1 gates and right barrels so the screen immediately mirrors the samples
+        for (let i = 0; i < 11; i++) {
+          plusGates.push({ laneX: -0.74, z: 0.08 + i * 0.082, val: 1, hit: false });
+        }
+        barrels.push({
+          laneX: 0.74, z: 0.24, hp: 20, maxHp: 20, bonus: 15, flash: 0
+        });
+        barrels.push({
+          laneX: 0.74, z: 0.04, hp: 38, maxHp: 38, bonus: 33, flash: 0
+        });
+
+        startOverlay.classList.add("hidden");
+        endOverlay.classList.add("hidden");
+        hud.classList.remove("hidden");
+        updateHud();
+      }
+
+      function finishRun(won) {
+        state = won ? "won" : "lost";
+        if (won && mode === "stages") {
+          const bonus = 30 + runStage * 12;
+          runCoins += bonus;
+          save.stage += 1;
+          sfxVictory();
+        } else {
+          sfxDefeat();
+        }
+        save.coins += runCoins;
+        if (score > save.bestScore) save.bestScore = score;
+        if (endlessWave > save.bestWave) save.bestWave = endlessWave;
+        persistSave();
+
+        hud.classList.add("hidden");
+        endOverlay.classList.remove("hidden");
+        document.getElementById("endTitle").textContent = won ? `STAGE ${runStage} CLEAR!` : "SQUAD OVERRUN";
+        document.getElementById("endSub").textContent = won
+          ? `The ${currentTheme.bossName} fell. Ready for Stage ${save.stage}?`
+          : `Reached ${mode === "stages" ? `Stage ${runStage}` : `Wave ${endlessWave}`}. Upgrade and push back!`;
+        document.getElementById("endScore").textContent = score.toLocaleString();
+        document.getElementById("endKills").textContent = kills.toLocaleString();
+        document.getElementById("endCoins").textContent = `+${runCoins}`;
+        retryBtn.textContent = won && mode === "stages" ? `PLAY STAGE ${save.stage}` : "TRY AGAIN";
+        syncMenus();
+      }
+
+      function updateHud() {
+        stagePill.textContent = mode === "stages" ? `Stage ${runStage}` : `Wave ${endlessWave}`;
+        coinPill.textContent = `🪙 ${save.coins + runCoins}`;
+        scorePill.textContent = score.toLocaleString();
+        if (activeForm !== "cluster" && activeFormTime > 0) {
+          const fMeta = FORMATIONS.find(f => f.id === activeForm);
+          formPill.classList.remove("hidden");
+          formPill.textContent = `${fMeta ? fMeta.icon : "★"} ${activeForm.toUpperCase()} ${Math.ceil(activeFormTime)}s`;
+        } else {
+          formPill.classList.add("hidden");
+        }
+
+        if (mode === "stages") {
+          const pct = bossSpawned ? 100 : Math.min(100, Math.floor((runTime / stageDuration) * 100));
+          progressFill.style.width = pct + "%";
+          progressText.textContent = bossSpawned ? "BOSS!" : `${pct}%`;
+        } else {
+          const cycleStart = endlessNextBoss - 42;
+          const pct = boss ? 100 : Math.max(0, Math.min(100, Math.floor(((runTime - cycleStart) / 42) * 100)));
+          progressFill.style.width = pct + "%";
+          progressText.textContent = boss ? "BOSS!" : `W${endlessWave}`;
+        }
+      }
+
+      // ---------- Spawning ----------
+      function getDifficultyFactor() {
+        if (mode === "stages") return 1 + (runStage - 1) * 0.28;
+        return 1 + runTime / 58;
+      }
+
+      function spawnBoss() {
+        bossSpawned = true;
+        const diff = getDifficultyFactor();
+        const hp = Math.round((mode === "stages" ? 500 : 620) * diff);
+        boss = {
+          laneX: 0,
+          z: 0.02,
+          hp,
+          maxHp: hp,
+          speed: 0.044 + Math.min(0.024, (diff - 1) * 0.008),
+          flash: 0
+        };
+        sfxBossSpawn();
+        addShake(7, 0.35);
+        spawnPopup(0, 0.22, currentTheme.bossName + "!", "#fca5a5", true);
+      }
+
+      function spawnEnemyPack() {
+        const diff = getDifficultyFactor();
+        const count = Math.min(5, Math.floor(2 + Math.random() * 2 + diff * 0.45));
+        const baseHp = Math.max(1, Math.round(1.6 * diff));
+        const centerX = -0.3 + Math.random() * 0.56;
+        for (let i = 0; i < count; i++) {
+          const col = (i % 4) - 1.5;
+          const row = Math.floor(i / 4);
+          const arch = pickEnemyArchetype(currentTheme.id);
+          const hp = Math.max(1, Math.round(baseHp * arch.hpMult));
+          enemies.push({
+            laneX: Math.max(-0.44, Math.min(0.42, centerX + col * 0.14 + (Math.random() - 0.5) * 0.04)),
+            z: 0.01 - row * 0.042,
+            hp,
+            maxHp: hp,
+            kind: arch.kind,
+            scoreVal: arch.score,
+            speed: (0.105 + Math.random() * 0.018 + Math.min(0.045, (diff - 1) * 0.01)) * arch.speedMult,
+            wobble: Math.random() * Math.PI * 2,
+            flash: 0
+          });
+        }
+      }
+
+      function spawnBarrel() {
+        const diff = getDifficultyFactor();
+        const isBig = Math.random() < 0.45;
+        const bonus = isBig ? 33 : (Math.random() < 0.5 ? 15 : 20);
+        const hp = Math.round((isBig ? 42 : 20) * Math.pow(diff, 0.78));
+        barrels.push({
+          laneX: 0.74,
+          z: 0.01,
+          hp,
+          maxHp: hp,
+          bonus,
+          flash: 0
+        });
+      }
+
+      function spawnNegGate() {
+        const diff = getDifficultyFactor();
+        const val = Math.round((12 + Math.random() * 18) * diff);
+        const lanes = [-0.22, 0.16];
+        const laneX = lanes[Math.floor(Math.random() * lanes.length)];
+        negGates.push({
+          laneX,
+          z: 0.01,
+          val,
+          hit: false
+        });
+      }
+
+      // ---------- Simulation Update ----------
+      function update(dt) {
+        animTime += dt;
+        const speedBase = 0.25;
+        const barrelSpeed = 0.125;
+        if (state === "menu") {
+          scrollDist += dt * 0.45;
+          return;
+        }
+        if (state !== "playing") {
+          scrollDist += dt * 0.08;
+          return;
+        }
+
+        scrollDist += dt * (boss ? 0.52 : 1.0);
+        runTime += dt;
+        if (squadFlash > 0) squadFlash = Math.max(0, squadFlash - dt * 2.5);
+        if (shakeTime > 0) {
+          shakeTime -= dt;
+          if (shakeTime <= 0) shakeMag = 0;
+        }
+
+        // Keyboard steering
+        const keySpeed = 1.65;
+        if (keys.left) targetPlayerX = Math.max(-0.84, targetPlayerX - keySpeed * dt);
+        if (keys.right) targetPlayerX = Math.min(0.84, targetPlayerX + keySpeed * dt);
+        playerX += (targetPlayerX - playerX) * Math.min(1, dt * 16);
+
+        // Endless wave tracking
+        if (mode === "endless") {
+          endlessWave = 1 + Math.floor(runTime / 22);
+          if (!boss && runTime >= endlessNextBoss) {
+            spawnBoss();
+          }
+        } else if (!bossSpawned && runTime >= stageDuration) {
+          spawnBoss();
+        }
+
+        // Spawners
+        plusGateTimer -= dt;
+        if (plusGateTimer <= 0) {
+          const val = (mode === "endless" && endlessWave >= 4 && Math.random() < 0.25) ? 2 : 1;
+          plusGates.push({ laneX: -0.74, z: 0.0, val, hit: false });
+          plusGateTimer = boss ? 0.42 : 0.32;
+        }
+
+        enemyTimer -= dt;
+        if (enemyTimer <= 0) {
+          spawnEnemyPack();
+          enemyTimer = boss ? 1.05 : Math.max(0.42, 0.72 - (getDifficultyFactor() - 1) * 0.06);
+        }
+
+        barrelTimer -= dt;
+        if (barrelTimer <= 0) {
+          spawnBarrel();
+          barrelTimer = boss ? 5.6 : 4.2;
+        }
+
+        negGateTimer -= dt;
+        if (negGateTimer <= 0 && !boss) {
+          spawnNegGate();
+          negGateTimer = 7.5 + Math.random() * 4.5;
+        }
+
+        // Fast-moving Formation power-up tile
+        formTimer -= dt;
+        if (formTimer <= 0) {
+          const pick = FORMATIONS[Math.floor(Math.random() * FORMATIONS.length)];
+          const fx = -0.34 + Math.random() * 0.68;
+          formTiles.push({
+            laneX: fx,
+            z: 0.0,
+            type: pick.id,
+            label: pick.label,
+            icon: pick.icon,
+            color: pick.color,
+            hit: false
+          });
+          formTimer = 11 + Math.random() * 5;
+        }
+
+        if (activeFormTime > 0) {
+          activeFormTime -= dt;
+          if (activeFormTime <= 0) {
+            activeForm = "cluster";
+            activeFormTime = 0;
+          }
+        }
+
+        // Auto-fire bullets (modified by active formation)
+        let baseInterval = Math.max(0.085, 0.24 - (save.upRate - 1) * 0.022);
+        let streams = Math.min(7, 1 + Math.floor((squadCount - 1) / 6));
+        let dmgPerBullet = (1 + (save.upDmg - 1) * 0.45) * (1 + Math.max(0, squadCount - 1) * 0.09) / Math.pow(streams, 0.42);
+        let spread = Math.min(0.42, 0.06 + (streams - 1) * 0.055);
+
+        if (activeForm === "line") {
+          streams = Math.min(9, streams + 2);
+          spread = Math.min(0.92, spread + 0.46);
+        } else if (activeForm === "column") {
+          spread = 0.03;
+          dmgPerBullet *= 1.25;
+        } else if (activeForm === "delta") {
+          baseInterval *= 0.82;
+          spread = Math.min(0.58, spread + 0.12);
+        }
+
+        fireTimer -= dt;
+        if (fireTimer <= 0) {
+          fireTimer = baseInterval;
+          for (let i = 0; i < streams; i++) {
+            const offset = streams === 1 ? 0 : (-spread * 0.5 + (i / (streams - 1)) * spread);
+            bullets.push({
+              laneX: Math.max(-0.92, Math.min(0.92, playerX + offset)),
+              z: 0.94,
+              speed: activeForm === "column" ? 1.85 : 1.55,
+              dmg: dmgPerBullet
+            });
+          }
+          sfxShot();
+        }
+
+        // Move bullets & check hits
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          b.z -= b.speed * dt;
+          if (b.z < 0.01) {
+            bullets.splice(i, 1);
+            continue;
+          }
+
+          let hit = false;
+
+          // Boss hit
+          if (boss && Math.abs(b.z - boss.z) < 0.075 && Math.abs(b.laneX - boss.laneX) < 0.34) {
+            boss.hp -= b.dmg;
+            boss.flash = 0.08;
+            hit = true;
+            particles.push({
+              laneX: b.laneX, z: b.z, vx: (Math.random() - 0.5) * 0.1, vz: 0.02,
+              vy: -30, size: 4, color: "#fef08a", life: 0, maxLife: 0.16
+            });
+            if (boss.hp <= 0) {
+              spawnExplosion(boss.laneX, boss.z, "#fde047", "#ef4444", 24);
+              addShake(11, 0.4);
+              score += 500;
+              kills += 1;
+              runCoins += 25;
+              spawnPopup(boss.laneX, boss.z, "DEFEATED!", "#fde047", true);
+              boss = null;
+              if (mode === "stages") {
+                bossDefeated = true;
+                setTimeout(() => { if (state === "playing") finishRun(true); }, 650);
+              } else {
+                endlessNextBoss = runTime + 42;
+                squadCount += 10;
+                squadFlash = 1;
+                sfxBarrelBreak();
+              }
+            }
+          }
+
+          // Barrel hit (right lane)
+          if (!hit) {
+            for (let j = barrels.length - 1; j >= 0; j--) {
+              const br = barrels[j];
+              if (Math.abs(b.z - br.z) < 0.068 && Math.abs(b.laneX - br.laneX) < 0.22) {
+                br.hp -= b.dmg;
+                br.flash = 0.08;
+                hit = true;
+                if (br.hp <= 0) {
+                  squadCount += br.bonus;
+                  squadFlash = 1;
+                  score += br.bonus * 12;
+                  runCoins += 4;
+                  spawnExplosion(br.laneX, br.z, "#fde047", "#f59e0b", 16);
+                  spawnPopup(br.laneX, br.z, `+${br.bonus} SQUAD!`, "#7dd3fc", true);
+                  addShake(5.5, 0.18);
+                  sfxBarrelBreak();
+                  barrels.splice(j, 1);
+                }
+                break;
+              }
+            }
+          }
+
+          // Enemy hit
+          if (!hit) {
+            for (let j = enemies.length - 1; j >= 0; j--) {
+              const en = enemies[j];
+              if (en.z > 0 && Math.abs(b.z - en.z) < 0.055 && Math.abs(b.laneX - en.laneX) < 0.115) {
+                en.hp -= b.dmg;
+                en.flash = 0.08;
+                hit = true;
+                if (en.hp <= 0) {
+                  spawnExplosion(en.laneX, en.z, "#f97316", "#dc2626", 8);
+                  score += (en.scoreVal || 10);
+                  kills += 1;
+                  if (kills % 3 === 0) runCoins += 1;
+                  sfxKill();
+                  enemies.splice(j, 1);
+                }
+                break;
+              }
+            }
+          }
+
+          if (hit) bullets.splice(i, 1);
+        }
+
+        // Move +1 gates (left lane)
+        for (let i = plusGates.length - 1; i >= 0; i--) {
+          const g = plusGates[i];
+          g.z += speedBase * dt;
+          if (!g.hit && g.z >= 0.90 && g.z <= 1.05 && playerX <= -0.45) {
+            g.hit = true;
+            squadCount += g.val;
+            squadFlash = 0.55;
+            score += g.val * 5;
+            spawnPopup(g.laneX, 0.9, `+${g.val}`, "#7dd3fc", false);
+            sfxGatePlus();
+          }
+          if (g.z > 1.16) plusGates.splice(i, 1);
+        }
+
+        // Move negative gates (center)
+        for (let i = negGates.length - 1; i >= 0; i--) {
+          const g = negGates[i];
+          g.z += speedBase * dt;
+          if (!g.hit && g.z >= 0.91 && g.z <= 1.04 && Math.abs(playerX - g.laneX) < 0.22) {
+            g.hit = true;
+            squadCount -= g.val;
+            addShake(6, 0.2);
+            spawnPopup(g.laneX, 0.9, `-${g.val}`, "#fca5a5", true);
+            sfxGateMinus();
+            if (squadCount <= 0) {
+              squadCount = 0;
+              finishRun(false);
+              return;
+            }
+          }
+          if (g.z > 1.16) negGates.splice(i, 1);
+        }
+
+        // Move fast Formation tiles
+        for (let i = formTiles.length - 1; i >= 0; i--) {
+          const ft = formTiles[i];
+          ft.z += 0.43 * dt; // fast power-up speed!
+          if (!ft.hit && ft.z >= 0.88 && ft.z <= 1.05 && Math.abs(playerX - ft.laneX) < 0.28) {
+            ft.hit = true;
+            activeForm = ft.type;
+            activeFormTime = 10;
+            squadFlash = 1;
+            score += 40;
+            spawnExplosion(ft.laneX, 0.92, ft.color, "#ffffff", 14);
+            spawnPopup(playerX, 0.84, `${ft.icon} ${ft.label}!`, ft.color, true);
+            addShake(4.5, 0.14);
+            sfxBarrelBreak();
+          }
+          if (ft.z > 1.15) formTiles.splice(i, 1);
+        }
+
+        // Move barrels
+        for (let i = barrels.length - 1; i >= 0; i--) {
+          const br = barrels[i];
+          br.z += barrelSpeed * dt;
+          if (br.flash > 0) br.flash -= dt;
+          if (br.z > 1.14) barrels.splice(i, 1);
+        }
+
+        // Move enemies
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const en = enemies[i];
+          en.z += en.speed * dt;
+          en.wobble += dt * 9;
+          if (en.flash > 0) en.flash -= dt;
+          if (en.z >= 0.95) {
+            // Every enemy that hits or slips past the line deducts 1 troop
+            squadCount -= 1;
+            const slippedPast = Math.abs(en.laneX - playerX) >= 0.42;
+            spawnExplosion(en.laneX, 0.95, "#ef4444", "#fca5a5", slippedPast ? 4 : 6);
+            spawnPopup(slippedPast ? en.laneX : playerX, 0.88, "-1", "#fca5a5", false);
+            addShake(3.2, 0.1);
+            sfxKill();
+            enemies.splice(i, 1);
+            if (squadCount <= 0) {
+              squadCount = 0;
+              finishRun(false);
+              return;
+            }
+          }
+        }
+
+        // Move boss
+        if (boss) {
+          boss.z += boss.speed * dt;
+          if (boss.flash > 0) boss.flash -= dt;
+          if (boss.z >= 0.89) {
+            finishRun(false);
+            return;
+          }
+        }
+
+        // Particles & Popups
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          p.laneX += p.vx * dt;
+          p.z += p.vz * dt;
+          if (p.life >= p.maxLife) particles.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.life += dt;
+          pop.z -= dt * 0.09;
+          if (pop.life >= pop.maxLife) popups.splice(i, 1);
+        }
+
+        updateHud();
+      }
+
+      // ---------- Rendering ----------
+      function drawBackground() {
+        const t = currentTheme;
+        const hY = getHorizonY();
+
+        // Sky
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, hY + 20);
+        skyGrad.addColorStop(0, t.skyTop);
+        skyGrad.addColorStop(1, t.skyBottom);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, hY + 24);
+
+        // Distant silhouette skyline / mountains / canopy
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        if (t.id === "city") {
+          for (let i = 0; i < 12; i++) {
+            const bx = i * (W / 10) - 10;
+            const bh = 28 + ((i * 37) % 58);
+            ctx.fillRect(bx, hY - bh, W / 11, bh + 10);
+          }
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(0, hY + 4);
+          for (let i = 0; i <= 10; i++) {
+            const mx = (i / 10) * W;
+            const my = hY - 18 - ((i * 29) % 34);
+            ctx.lineTo(mx, my);
+          }
+          ctx.lineTo(W, hY + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Outer flank backdrop (water/jungle floor/city blocks)
+        ctx.fillStyle = t.outerBg;
+        ctx.fillRect(0, hY, W, H - hY);
+
+        // Scrolling flank bands & themed side props
+        const stripes = 14;
+        const offset = scrollDist % 1;
+        for (let i = 0; i < stripes; i++) {
+          const z0 = (i + offset) / stripes;
+          const z1 = (i + 1 + offset) / stripes;
+          const p0 = project(-1, z0);
+          const p1 = project(-1, z1);
+          const r0 = project(1, z0);
+          const r1 = project(1, z1);
+
+          // Left flank ground
+          ctx.fillStyle = (i % 2 === 0) ? t.sideFill : t.outerStripe;
+          ctx.beginPath();
+          ctx.moveTo(0, p0.y);
+          ctx.lineTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(0, p1.y);
+          ctx.closePath();
+          ctx.fill();
+
+          // Right flank ground
+          ctx.beginPath();
+          ctx.moveTo(r0.x, r0.y);
+          ctx.lineTo(W, r0.y);
+          ctx.lineTo(W, r1.y);
+          ctx.lineTo(r1.x, r1.y);
+          ctx.closePath();
+          ctx.fill();
+
+          // Main lane slab
+          ctx.fillStyle = (i % 2 === 0) ? t.laneBase : t.laneAlt;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(r0.x, r0.y);
+          ctx.lineTo(r1.x, r1.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.closePath();
+          ctx.fill();
+
+          // City center dashed line
+          if (t.id === "city" && i % 2 === 0) {
+            const c0 = project(0, z0);
+            const c1 = project(0, (z0 + z1) * 0.55);
+            ctx.strokeStyle = t.laneLine;
+            ctx.lineWidth = Math.max(1.5, 4.5 * c0.scale);
+            ctx.beginPath();
+            ctx.moveTo(c0.x, c0.y);
+            ctx.lineTo(c1.x, c1.y);
+            ctx.stroke();
+          }
+
+          // Subtle horizontal seam
+          ctx.strokeStyle = t.id === "city" ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.12)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(r0.x, r0.y);
+          ctx.stroke();
+
+          // Side props (every other stripe)
+          if (i % 2 === 0 && z0 > 0.04 && z0 < 1.04) {
+            drawSideProp(p0.x - 16 * p0.scale, p0.y, p0.scale, -1);
+            drawSideProp(r0.x + 16 * r0.scale, r0.y, r0.scale, 1);
+          }
+        }
+
+        // Raised lane border curbs
+        const tl = project(-1, 0);
+        const bl = project(-1, 1.15);
+        const tr = project(1, 0);
+        const br = project(1, 1.15);
+        ctx.strokeStyle = t.edgeTrim;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(tl.x, tl.y); ctx.lineTo(bl.x, bl.y);
+        ctx.moveTo(tr.x, tr.y); ctx.lineTo(br.x, br.y);
+        ctx.stroke();
+
+        // Subtle left/right sub-lane guides
+        const lgTop = project(-0.48, 0), lgBot = project(-0.48, 1.12);
+        const rgTop = project(0.48, 0), rgBot = project(0.48, 1.12);
+        ctx.strokeStyle = t.id === "city" ? "rgba(250,204,21,0.22)" : "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 10]);
+        ctx.beginPath();
+        ctx.moveTo(lgTop.x, lgTop.y); ctx.lineTo(lgBot.x, lgBot.y);
+        ctx.moveTo(rgTop.x, rgTop.y); ctx.lineTo(rgBot.x, rgBot.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      function drawSideProp(x, y, s, dir) {
+        const t = currentTheme;
+        if (t.decor === "pillar") {
+          ctx.fillStyle = "#64748b";
+          ctx.fillRect(x - 8 * s, y - 42 * s, 16 * s, 42 * s);
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillRect(x - 11 * s, y - 46 * s, 22 * s, 7 * s);
+          ctx.fillStyle = "#166534";
+          ctx.beginPath();
+          ctx.arc(x + dir * 24 * s, y - 12 * s, 18 * s, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (t.decor === "palm") {
+          ctx.fillStyle = "#78350f";
+          ctx.fillRect(x - 4 * s, y - 44 * s, 8 * s, 44 * s);
+          ctx.fillStyle = "#15803d";
+          for (let a = -2; a <= 2; a++) {
+            ctx.beginPath();
+            ctx.ellipse(x + a * 12 * s, y - 42 * s + Math.abs(a) * 4 * s, 16 * s, 5.5 * s, a * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (t.decor === "building") {
+          const bw = 54 * s;
+          const bh = 95 * s;
+          const bx = dir < 0 ? x - bw : x;
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(bx, y - bh, bw, bh);
+          ctx.fillStyle = "rgba(253, 224, 71, 0.55)";
+          for (let r = 0; r < 3; r++) {
+            ctx.fillRect(bx + 10 * s, y - bh + (16 + r * 24) * s, 12 * s, 12 * s);
+            ctx.fillRect(bx + 30 * s, y - bh + (16 + r * 24) * s, 12 * s, 12 * s);
+          }
+        } else if (t.decor === "pine") {
+          ctx.fillStyle = "#78350f";
+          ctx.fillRect(x - 4 * s, y - 16 * s, 8 * s, 16 * s);
+          ctx.fillStyle = "#166534";
+          for (let k = 0; k < 3; k++) {
+            const topY = y - (48 - k * 12) * s;
+            const bw = (14 + k * 7) * s;
+            ctx.beginPath();
+            ctx.moveTo(x, topY);
+            ctx.lineTo(x - bw, topY + 20 * s);
+            ctx.lineTo(x + bw, topY + 20 * s);
+            ctx.closePath();
+            ctx.fill();
+            // Snow cap
+            ctx.fillStyle = "#f8fafc";
+            ctx.beginPath();
+            ctx.moveTo(x, topY);
+            ctx.lineTo(x - bw * 0.45, topY + 8 * s);
+            ctx.lineTo(x + bw * 0.45, topY + 8 * s);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#166534";
+          }
+          // Glowing bulb ornament
+          ctx.fillStyle = ((Math.floor(animTime * 3) + (dir > 0 ? 1 : 0)) % 2 === 0) ? "#ef4444" : "#facc15";
+          ctx.beginPath();
+          ctx.arc(x + dir * 7 * s, y - 24 * s, 2.8 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawPlusGate(g) {
+        if (g.hit) return;
+        const p = project(g.laneX, g.z);
+        const w = 88 * p.scale;
+        const h = 50 * p.scale;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        // Glow backing
+        const grad = ctx.createLinearGradient(0, -h, 0, 0);
+        grad.addColorStop(0, "rgba(56, 189, 248, 0.85)");
+        grad.addColorStop(1, "rgba(29, 78, 216, 0.72)");
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = Math.max(1.5, 2.5 * p.scale);
+        roundRect(-w / 2, -h, w, h, 7 * p.scale);
+        ctx.fill();
+        ctx.stroke();
+
+        // Side posts
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillRect(-w / 2 - 2 * p.scale, -h - 3 * p.scale, 5 * p.scale, h + 5 * p.scale);
+        ctx.fillRect(w / 2 - 3 * p.scale, -h - 3 * p.scale, 5 * p.scale, h + 5 * p.scale);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${Math.max(10, Math.round(24 * p.scale))}px -apple-system, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(2, 4 * p.scale);
+        const txt = `+${g.val}`;
+        ctx.strokeText(txt, 0, -h * 0.48);
+        ctx.fillText(txt, 0, -h * 0.48);
+        ctx.restore();
+      }
+
+      function drawNegGate(g) {
+        if (g.hit) return;
+        const p = project(g.laneX, g.z);
+        const w = 96 * p.scale;
+        const h = 48 * p.scale;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const grad = ctx.createLinearGradient(0, -h, 0, 0);
+        grad.addColorStop(0, "rgba(244, 63, 94, 0.9)");
+        grad.addColorStop(1, "rgba(159, 18, 57, 0.85)");
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = "#fecdd3";
+        ctx.lineWidth = Math.max(1.5, 2.5 * p.scale);
+        roundRect(-w / 2, -h, w, h, 7 * p.scale);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = `900 ${Math.max(10, Math.round(22 * p.scale))}px -apple-system, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#4c0519";
+        ctx.lineWidth = Math.max(2, 3.5 * p.scale);
+        const txt = `-${g.val}`;
+        ctx.strokeText(txt, 0, -h * 0.48);
+        ctx.fillText(txt, 0, -h * 0.48);
+        ctx.restore();
+      }
+
+      function drawFormTile(ft) {
+        if (ft.hit) return;
+        const p = project(ft.laneX, ft.z);
+        const w = 96 * p.scale;
+        const h = 44 * p.scale;
+        const pulse = 1 + Math.sin(animTime * 16) * 0.06;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(pulse, pulse);
+
+        ctx.shadowColor = ft.color;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = ft.color;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = Math.max(2, 3 * p.scale);
+        roundRect(-w / 2, -h, w, h, 10 * p.scale);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${Math.max(10, Math.round(16 * p.scale))}px -apple-system, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(2, 3 * p.scale);
+        const txt = `${ft.icon} ${ft.label}`;
+        ctx.strokeText(txt, 0, -h * 0.48);
+        ctx.fillText(txt, 0, -h * 0.48);
+        ctx.restore();
+      }
+
+      function drawBarrel(br) {
+        const p = project(br.laneX, br.z);
+        const w = 78 * p.scale;
+        const h = 54 * p.scale;
+        const t = currentTheme;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.beginPath();
+        ctx.ellipse(0, 3 * p.scale, w * 0.52, 8 * p.scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Barrel/Crate body
+        ctx.fillStyle = br.flash > 0 ? "#ffffff" : t.barrelBody;
+        ctx.strokeStyle = t.barrelStripe;
+        ctx.lineWidth = Math.max(2, 3 * p.scale);
+        roundRect(-w / 2, -h, w, h, t.id === "bridge" ? 16 * p.scale : 8 * p.scale);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bands
+        ctx.fillStyle = t.barrelStripe;
+        ctx.fillRect(-w / 2 + 2 * p.scale, -h * 0.72, w - 4 * p.scale, 5 * p.scale);
+        ctx.fillRect(-w / 2 + 2 * p.scale, -h * 0.28, w - 4 * p.scale, 5 * p.scale);
+
+        if (t.id === "christmas") {
+          // Gift bow ribbon on top
+          ctx.fillStyle = "#fde047";
+          ctx.fillRect(-3.5 * p.scale, -h, 7 * p.scale, h);
+          ctx.beginPath();
+          ctx.ellipse(-8 * p.scale, -h - 3 * p.scale, 8 * p.scale, 4.5 * p.scale, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(8 * p.scale, -h - 3 * p.scale, 8 * p.scale, 4.5 * p.scale, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Label
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${Math.max(10, Math.round(23 * p.scale))}px -apple-system, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = Math.max(2, 4 * p.scale);
+        ctx.strokeText(`+${br.bonus}`, 0, -h * 0.5);
+        ctx.fillText(`+${br.bonus}`, 0, -h * 0.5);
+
+        // Mini HP bar above barrel
+        if (br.hp < br.maxHp) {
+          const bw = w * 0.85;
+          const bh = Math.max(4, 6 * p.scale);
+          ctx.fillStyle = "rgba(15,23,42,0.85)";
+          ctx.fillRect(-bw / 2, -h - 11 * p.scale, bw, bh);
+          ctx.fillStyle = "#22c55e";
+          ctx.fillRect(-bw / 2, -h - 11 * p.scale, bw * Math.max(0, br.hp / br.maxHp), bh);
+        }
+        ctx.restore();
+      }
+
+      function drawEnemy(en) {
+        if (en.z < 0) return;
+        const p = project(en.laneX, en.z);
+        const s = p.scale;
+        const kind = en.kind || "foot";
+        const flash = en.flash > 0;
+        const bob = Math.sin(en.wobble) * (kind === "catapult" ? 1.0 : 3.0) * s;
+
+        ctx.save();
+        ctx.translate(p.x, p.y + bob);
+
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.beginPath();
+        const shadowW = (kind === "catapult" || kind === "horse") ? 22 * s : (kind === "zombie_brute" || kind === "snow_ice" || kind === "monkey") ? 17 * s : 13 * s;
+        ctx.ellipse(0, 2 * s - bob, shadowW, 5.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // --- MEDIEVAL (Bridge) ---
+        if (kind === "horse") {
+          // Horse body
+          ctx.fillStyle = flash ? "#fff" : "#5c3a21";
+          ctx.strokeStyle = "#29180d";
+          ctx.lineWidth = Math.max(1.2, 2 * s);
+          roundRect(-16 * s, -22 * s, 32 * s, 18 * s, 8 * s);
+          ctx.fill(); ctx.stroke();
+          // Legs
+          ctx.fillRect(-13 * s, -6 * s, 5 * s, 9 * s);
+          ctx.fillRect(8 * s, -6 * s, 5 * s, 9 * s);
+          // Horse head
+          roundRect(-11 * s, -34 * s, 12 * s, 15 * s, 4 * s);
+          ctx.fill(); ctx.stroke();
+          // Armored rider
+          ctx.fillStyle = flash ? "#fff" : "#dc2626";
+          roundRect(-8 * s, -42 * s, 18 * s, 20 * s, 6 * s);
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(1 * s, -48 * s, 8 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Plume + Lance
+          ctx.fillStyle = "#fde047";
+          ctx.fillRect(-1 * s, -60 * s, 4 * s, 7 * s);
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = Math.max(1.5, 2.5 * s);
+          ctx.beginPath(); ctx.moveTo(11 * s, -24 * s); ctx.lineTo(22 * s, -54 * s); ctx.stroke();
+        } else if (kind === "catapult") {
+          // Wooden chassis
+          ctx.fillStyle = flash ? "#fff" : "#78350f";
+          ctx.strokeStyle = "#451a03";
+          ctx.lineWidth = Math.max(1.5, 2.2 * s);
+          roundRect(-22 * s, -24 * s, 44 * s, 18 * s, 4 * s);
+          ctx.fill(); ctx.stroke();
+          // Wheels
+          ctx.fillStyle = "#451a03";
+          ctx.beginPath();
+          ctx.arc(-16 * s, -5 * s, 7 * s, 0, Math.PI * 2);
+          ctx.arc(16 * s, -5 * s, 7 * s, 0, Math.PI * 2);
+          ctx.fill();
+          // Throwing arm & boulder
+          ctx.strokeStyle = "#92400e";
+          ctx.lineWidth = Math.max(2.5, 5 * s);
+          ctx.beginPath(); ctx.moveTo(0, -18 * s); ctx.lineTo(-10 * s, -44 * s); ctx.stroke();
+          ctx.fillStyle = "#64748b";
+          ctx.beginPath(); ctx.arc(-11 * s, -46 * s, 7.5 * s, 0, Math.PI * 2); ctx.fill();
+        } else if (kind === "foot") {
+          ctx.fillStyle = flash ? "#fff" : "#dc2626";
+          ctx.strokeStyle = "#7f1d1d";
+          ctx.lineWidth = Math.max(1.2, 2 * s);
+          roundRect(-11 * s, -26 * s, 22 * s, 21 * s, 6 * s);
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(0, -32 * s, 8.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fca5a5";
+          ctx.fillRect(-4 * s, -34 * s, 2.6 * s, 2.6 * s);
+          ctx.fillRect(1.5 * s, -34 * s, 2.6 * s, 2.6 * s);
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = Math.max(1.4, 2.2 * s);
+          ctx.beginPath(); ctx.moveTo(10 * s, -12 * s); ctx.lineTo(18 * s, -28 * s); ctx.stroke();
+        }
+        // --- JUNGLE ---
+        else if (kind === "spider") {
+          ctx.strokeStyle = flash ? "#fff" : "#18181b";
+          ctx.lineWidth = Math.max(1.4, 2.4 * s);
+          for (let l = -1; l <= 1; l += 2) {
+            for (let k = 0; k < 3; k++) {
+              ctx.beginPath();
+              ctx.moveTo(l * 6 * s, (-14 + k * 4) * s);
+              ctx.lineTo(l * 18 * s, (-20 + k * 7) * s);
+              ctx.lineTo(l * 21 * s, (-6 + k * 5) * s);
+              ctx.stroke();
+            }
+          }
+          ctx.fillStyle = flash ? "#fff" : "#27272a";
+          ctx.beginPath(); ctx.ellipse(0, -14 * s, 11 * s, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(-4 * s, -16 * s, 2.2 * s, 0, Math.PI * 2);
+          ctx.arc(4 * s, -16 * s, 2.2 * s, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (kind === "snake") {
+          const wiggle = Math.sin(en.wobble * 1.4) * 5 * s;
+          ctx.strokeStyle = flash ? "#fff" : "#16a34a";
+          ctx.lineWidth = Math.max(4, 10 * s);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-12 * s, -6 * s);
+          ctx.quadraticCurveTo(wiggle, -16 * s, 0, -28 * s);
+          ctx.stroke();
+          ctx.fillStyle = flash ? "#fff" : "#15803d";
+          ctx.beginPath(); ctx.arc(0, -30 * s, 8 * s, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(-4 * s, -32 * s, 2.5 * s, 2.5 * s);
+          ctx.fillRect(1.5 * s, -32 * s, 2.5 * s, 2.5 * s);
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = Math.max(1.2, 2 * s);
+          ctx.beginPath(); ctx.moveTo(0, -24 * s); ctx.lineTo(0, -16 * s); ctx.stroke();
+        } else if (kind === "monkey") {
+          // Tail
+          ctx.strokeStyle = flash ? "#fff" : "#78350f";
+          ctx.lineWidth = Math.max(2, 4 * s);
+          ctx.beginPath(); ctx.moveTo(12 * s, -14 * s); ctx.quadraticCurveTo(24 * s, -28 * s, 16 * s, -38 * s); ctx.stroke();
+          // Body
+          ctx.fillStyle = flash ? "#fff" : "#92400e";
+          ctx.strokeStyle = "#451a03";
+          ctx.lineWidth = Math.max(1.3, 2 * s);
+          roundRect(-14 * s, -30 * s, 28 * s, 26 * s, 10 * s);
+          ctx.fill(); ctx.stroke();
+          // Head & ears
+          ctx.beginPath();
+          ctx.arc(-13 * s, -37 * s, 5 * s, 0, Math.PI * 2);
+          ctx.arc(13 * s, -37 * s, 5 * s, 0, Math.PI * 2);
+          ctx.arc(0, -36 * s, 11 * s, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          // Tan face
+          ctx.fillStyle = "#fed7aa";
+          ctx.beginPath(); ctx.ellipse(0, -34 * s, 7.5 * s, 6 * s, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#1c1917";
+          ctx.fillRect(-4 * s, -36 * s, 2.5 * s, 2.5 * s);
+          ctx.fillRect(1.5 * s, -36 * s, 2.5 * s, 2.5 * s);
+        }
+        // --- CITY (Zombies) ---
+        else if (kind === "zombie_walker" || kind === "zombie_runner" || kind === "zombie_brute") {
+          const isBrute = kind === "zombie_brute";
+          const isRunner = kind === "zombie_runner";
+          const bw = isBrute ? 32 * s : isRunner ? 20 * s : 24 * s;
+          const bh = isBrute ? 30 * s : 24 * s;
+          ctx.fillStyle = flash ? "#fff" : isBrute ? "#4d7c0f" : isRunner ? "#be123c" : "#65a30d";
+          ctx.strokeStyle = "#1a2e05";
+          ctx.lineWidth = Math.max(1.2, 2 * s);
+          roundRect(-bw / 2, -bh - 4 * s, bw, bh, 6 * s);
+          ctx.fill(); ctx.stroke();
+          // Outstretched arms
+          ctx.fillRect(-bw / 2 - 5 * s, -bh + 2 * s, 6 * s, 14 * s);
+          ctx.fillRect(bw / 2 - 1 * s, -bh + 2 * s, 6 * s, 14 * s);
+          // Head
+          const hr = isBrute ? 11.5 * s : 9 * s;
+          ctx.beginPath(); ctx.arc(0, -bh - 4 * s - hr * 0.7, hr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(-4 * s, -bh - 4 * s - hr * 0.9, 2.6 * s, 2.6 * s);
+          ctx.fillRect(1.4 * s, -bh - 4 * s - hr * 0.9, 2.6 * s, 2.6 * s);
+        }
+        // --- CHRISTMAS (Snowmen) ---
+        else if (kind === "snow_mini" || kind === "snow_guard" || kind === "snow_ice") {
+          const isIce = kind === "snow_ice";
+          const isGuard = kind === "snow_guard";
+          const bodyCol = flash ? "#fff" : isIce ? "#bae6fd" : "#f8fafc";
+          const strokeCol = isIce ? "#0284c7" : "#64748b";
+          ctx.fillStyle = bodyCol;
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = Math.max(1.3, 2 * s);
+          // Bottom ball
+          ctx.beginPath(); ctx.arc(0, -10 * s, (isIce ? 15 : 12) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Middle ball (guard / ice)
+          if (isGuard || isIce) {
+            ctx.beginPath(); ctx.arc(0, -25 * s, (isIce ? 12 : 9.5) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          // Head
+          const headY = (isGuard || isIce) ? -38 * s : -25 * s;
+          ctx.beginPath(); ctx.arc(0, headY, (isIce ? 9.5 : 8) * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Carrot nose
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath();
+          ctx.moveTo(0, headY);
+          ctx.lineTo(9 * s, headY + 2 * s);
+          ctx.lineTo(0, headY + 4 * s);
+          ctx.fill();
+          // Eyes
+          ctx.fillStyle = isIce ? "#dc2626" : "#0f172a";
+          ctx.beginPath();
+          ctx.arc(-3 * s, headY - 2.5 * s, 1.8 * s, 0, Math.PI * 2);
+          ctx.arc(3 * s, headY - 2.5 * s, 1.8 * s, 0, Math.PI * 2);
+          ctx.fill();
+          // Top hat for guard / Ice spikes for icicle snowman
+          if (isGuard) {
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(-9 * s, headY - 9 * s, 18 * s, 3 * s);
+            ctx.fillRect(-6 * s, headY - 17 * s, 12 * s, 9 * s);
+          } else if (isIce) {
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.moveTo(-7 * s, headY - 7 * s); ctx.lineTo(-10 * s, headY - 18 * s); ctx.lineTo(-2 * s, headY - 9 * s);
+            ctx.moveTo(7 * s, headY - 7 * s); ctx.lineTo(10 * s, headY - 18 * s); ctx.lineTo(2 * s, headY - 9 * s);
+            ctx.fill();
+          } else {
+            // Scarf
+            ctx.fillStyle = "#dc2626";
+            ctx.fillRect(-8 * s, headY + 6 * s, 16 * s, 3.5 * s);
+          }
+        }
+
+        // HP bar for damaged multi-hit enemies
+        if (en.hp < en.maxHp && en.maxHp >= 3) {
+          const bw = 28 * s;
+          const bh = Math.max(3, 4.5 * s);
+          const by = (kind === "horse" || kind === "catapult" || kind === "snow_ice" || kind === "snow_guard") ? -62 * s : -48 * s;
+          ctx.fillStyle = "rgba(15,23,42,0.8)";
+          ctx.fillRect(-bw / 2, by, bw, bh);
+          ctx.fillStyle = "#f97316";
+          ctx.fillRect(-bw / 2, by, bw * Math.max(0, en.hp / en.maxHp), bh);
+        }
+
+        ctx.restore();
+      }
+
+      function drawBoss() {
+        if (!boss) return;
+        const p = project(boss.laneX, boss.z);
+        const s = p.scale * 2.15;
+        const t = currentTheme;
+        const sway = Math.sin(animTime * 4.2) * 5 * p.scale;
+
+        ctx.save();
+        ctx.translate(p.x + sway, p.y);
+
+        // Shadow
+        ctx.fillStyle = "rgba(0,0,0,0.42)";
+        ctx.beginPath();
+        ctx.ellipse(0, 6 * p.scale, 56 * p.scale, 16 * p.scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Back banner for orc
+        if (t.bossType === "orc") {
+          ctx.fillStyle = "#92400e";
+          ctx.fillRect(-16 * s, -68 * s, 4 * s, 34 * s);
+          ctx.fillRect(12 * s, -68 * s, 4 * s, 34 * s);
+          ctx.fillStyle = "#dc2626";
+          ctx.fillRect(-12 * s, -66 * s, 24 * s, 16 * s);
+        }
+
+        // Torso
+        ctx.fillStyle = boss.flash > 0 ? "#ffffff" : t.bossBody;
+        ctx.strokeStyle = t.bossDark;
+        ctx.lineWidth = 2.5;
+        roundRect(-24 * s, -46 * s, 48 * s, 42 * s, 10 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Armor pauldrons
+        ctx.fillStyle = t.bossArmor;
+        ctx.beginPath();
+        ctx.arc(-26 * s, -38 * s, 13 * s, 0, Math.PI * 2);
+        ctx.arc(26 * s, -38 * s, 13 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = boss.flash > 0 ? "#ffffff" : t.bossBody;
+        ctx.beginPath();
+        ctx.arc(0, -52 * s, 14 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (t.bossType === "ghoul_snowman") {
+          // Crooked battered top hat
+          ctx.save();
+          ctx.translate(2 * s, -64 * s);
+          ctx.rotate(0.18);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(-16 * s, 0, 32 * s, 4 * s);
+          ctx.fillRect(-11 * s, -18 * s, 22 * s, 19 * s);
+          ctx.fillStyle = "#7f1d1d";
+          ctx.fillRect(-11 * s, -5 * s, 22 * s, 4 * s);
+          ctx.restore();
+          // Glowing eerie green hollow eyes + jagged grin
+          ctx.fillStyle = "#4ade80";
+          ctx.beginPath();
+          ctx.arc(-5.5 * s, -54 * s, 3.6 * s, 0, Math.PI * 2);
+          ctx.arc(5.5 * s, -54 * s, 3.6 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.moveTo(-8 * s, -45 * s); ctx.lineTo(-4 * s, -42 * s); ctx.lineTo(0, -45 * s);
+          ctx.lineTo(4 * s, -42 * s); ctx.lineTo(8 * s, -45 * s); ctx.lineTo(5 * s, -47 * s);
+          ctx.lineTo(-5 * s, -47 * s); ctx.closePath(); ctx.fill();
+        } else {
+          // Glowing eyes / visor
+          ctx.fillStyle = "#ef4444";
+          if (t.bossType === "mech") {
+            ctx.fillRect(-9 * s, -55 * s, 18 * s, 5 * s);
+          } else {
+            ctx.beginPath();
+            ctx.arc(-5 * s, -53 * s, 2.8 * s, 0, Math.PI * 2);
+            ctx.arc(5 * s, -53 * s, 2.8 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Boss HP bar
+        const hpRatio = Math.max(0, boss.hp / boss.maxHp);
+        const barW = Math.max(96, 128 * p.scale);
+        const barH = Math.max(12, 16 * p.scale);
+        const barY = -74 * s;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+        roundRect(-barW / 2, barY, barW, barH, barH / 2);
+        ctx.fill();
+        ctx.fillStyle = "#ef4444";
+        roundRect(-barW / 2 + 2, barY + 2, (barW - 4) * hpRatio, barH - 4, barH / 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${Math.max(11, Math.round(13 * p.scale))}px -apple-system, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(Math.ceil(boss.hp).toString(), 0, barY + barH / 2);
+        ctx.restore();
+      }
+
+      function drawPlayerSquad() {
+        const p = project(playerX, 0.96);
+        const visualCount = Math.min(30, squadCount);
+        const cols = visualCount === 1 ? 1 : Math.min(6, Math.ceil(Math.sqrt(visualCount * 1.4)));
+
+        // Flash ring on squad gain
+        if (squadFlash > 0) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${squadFlash * 0.9})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 4, 42 + (1 - squadFlash) * 28, 16 + (1 - squadFlash) * 10, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Compute formation positions
+        const positions = [];
+        for (let i = 0; i < visualCount; i++) {
+          let ox = 0, oy = 0;
+          if (activeForm === "line") {
+            const perRow = Math.min(12, Math.max(4, visualCount));
+            const row = Math.floor(i / perRow);
+            const col = i % perRow;
+            const inRow = Math.min(perRow, visualCount - row * perRow);
+            const stepX = Math.min(26, (W * 0.68) / Math.max(1, inRow - 1));
+            ox = (col - (inRow - 1) / 2) * stepX;
+            oy = row * 14 - 4;
+          } else if (activeForm === "column") {
+            const colIdx = i % 2;
+            const rowIdx = Math.floor(i / 2);
+            ox = visualCount === 1 ? 0 : (colIdx === 0 ? -9 : 9);
+            oy = -22 + rowIdx * 9;
+          } else if (activeForm === "delta") {
+            // Triangle / V wedge pointing forward
+            let r = 0, rem = i;
+            while (rem >= r + 1) { rem -= (r + 1); r++; }
+            ox = (rem - r / 2) * 22;
+            oy = -16 + r * 14;
+          } else {
+            const row = Math.floor(i / cols);
+            const col = i % cols;
+            const itemsInRow = Math.min(cols, visualCount - row * cols);
+            ox = (col - (itemsInRow - 1) / 2) * 19;
+            oy = row * 12;
+          }
+          positions.push({ i, ox, oy });
+        }
+
+        // Draw blue soldiers back-to-front
+        positions.sort((a, b) => a.oy - b.oy);
+        for (const pos of positions) {
+          const bob = Math.sin(animTime * 11 + pos.i) * 2;
+          if (currentTheme.id === "christmas") {
+            if (pos.i === 0) drawSanta(p.x + pos.ox, p.y + pos.oy + bob);
+            else drawReindeer(p.x + pos.ox, p.y + pos.oy + bob, pos.i === 1);
+          } else {
+            drawSoldier(p.x + pos.ox, p.y + pos.oy + bob);
+          }
+        }
+
+        // Floating squad count badge
+        ctx.save();
+        const badgeY = p.y - 46;
+        ctx.fillStyle = "#0ea5e9";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.5;
+        const txt = `${squadCount}`;
+        const bw = Math.max(36, 18 + txt.length * 10);
+        roundRect(p.x - bw / 2, badgeY - 12, bw, 24, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 14px -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(txt, p.x, badgeY + 0.5);
+        ctx.restore();
+      }
+
+      function drawSoldier(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(0, 3, 9, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Armored torso
+        ctx.fillStyle = "#2563eb";
+        ctx.strokeStyle = "#1e3a8a";
+        ctx.lineWidth = 1.6;
+        roundRect(-7.5, -20, 15, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Helmet
+        ctx.fillStyle = "#3b82f6";
+        ctx.beginPath();
+        ctx.arc(0, -24, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rifle pointing forward
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(-1.5, -34, 3, 14);
+        ctx.restore();
+      }
+
+      function drawSanta(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath(); ctx.ellipse(0, 3, 10, 4, 0, 0, Math.PI * 2); ctx.fill();
+        // Red Santa coat
+        ctx.fillStyle = "#dc2626";
+        ctx.strokeStyle = "#7f1d1d";
+        ctx.lineWidth = 1.6;
+        roundRect(-9, -22, 18, 18, 5);
+        ctx.fill(); ctx.stroke();
+        // Belt
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(-9, -12, 18, 3.5);
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(-2.5, -12.5, 5, 4.5);
+        // Head & fluffy beard
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath(); ctx.arc(0, -26, 6.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath(); ctx.arc(0, -22.5, 6.2, 0, Math.PI); ctx.fill();
+        // Santa hat
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath(); ctx.moveTo(-7, -29); ctx.lineTo(7, -29); ctx.lineTo(0, -39); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-7.5, -30.5, 15, 3);
+        ctx.beginPath(); ctx.arc(0, -40, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawReindeer(x, y, rudolph = false) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = "rgba(0,0,0,0.26)";
+        ctx.beginPath(); ctx.ellipse(0, 3, 8.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        // Brown body
+        ctx.fillStyle = "#92400e";
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 1.4;
+        roundRect(-7, -18, 14, 14, 5);
+        ctx.fill(); ctx.stroke();
+        // Head
+        ctx.beginPath(); ctx.arc(0, -23, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Antlers
+        ctx.strokeStyle = "#d6d3d1";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-3, -27); ctx.lineTo(-8, -34); ctx.moveTo(-6, -31); ctx.lineTo(-3, -33);
+        ctx.moveTo(3, -27); ctx.lineTo(8, -34); ctx.moveTo(6, -31); ctx.lineTo(3, -33);
+        ctx.stroke();
+        // Nose (Rudolph gets glowing red!)
+        ctx.fillStyle = rudolph ? "#ef4444" : "#451a03";
+        ctx.beginPath(); ctx.arc(0, -21, rudolph ? 2.6 : 1.7, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBullets() {
+        for (const b of bullets) {
+          const p = project(b.laneX, b.z);
+          const w = Math.max(2.5, 5.5 * p.scale);
+          const h = Math.max(9, 22 * p.scale);
+          ctx.save();
+          ctx.fillStyle = "#fef08a";
+          ctx.shadowColor = "#f59e0b";
+          ctx.shadowBlur = 8;
+          roundRect(p.x - w / 2, p.y - h, w, h, w / 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawParticlesAndPopups() {
+        for (const pt of particles) {
+          const p = project(pt.laneX, pt.z);
+          const alpha = 1 - pt.life / pt.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y + pt.vy * pt.life, pt.size * p.scale * alpha, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const pop of popups) {
+          const p = project(pop.laneX, pop.z);
+          const alpha = 1 - pop.life / pop.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.font = `900 ${pop.big ? 22 : 16}px -apple-system, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 4;
+          const y = p.y - 42 - pop.life * 45;
+          ctx.strokeText(pop.text, p.x, y);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, p.x, y);
+          ctx.restore();
+        }
+      }
+
+      function roundRect(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function render() {
+        ctx.save();
+        if (shakeMag > 0) {
+          const sx = (Math.random() - 0.5) * shakeMag * 2;
+          const sy = (Math.random() - 0.5) * shakeMag * 2;
+          ctx.translate(sx, sy);
+        }
+
+        drawBackground();
+
+        // Depth-sorted draw list
+        const drawables = [];
+        for (const g of plusGates) drawables.push({ z: g.z, fn: () => drawPlusGate(g) });
+        for (const g of negGates) drawables.push({ z: g.z, fn: () => drawNegGate(g) });
+        for (const ft of formTiles) drawables.push({ z: ft.z, fn: () => drawFormTile(ft) });
+        for (const br of barrels) drawables.push({ z: br.z, fn: () => drawBarrel(br) });
+        for (const en of enemies) drawables.push({ z: en.z, fn: () => drawEnemy(en) });
+        if (boss) drawables.push({ z: boss.z + 0.02, fn: () => drawBoss() });
+
+        drawables.sort((a, b) => a.z - b.z);
+        for (const d of drawables) d.fn();
+
+        drawBullets();
+        if (state === "playing" || state === "won") drawPlayerSquad();
+        drawParticlesAndPopups();
+
+        if (currentTheme.id === "christmas") {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+          for (const fl of snowflakes) {
+            const fx = ((fl.x + animTime * fl.drift) % 1 + 1) % 1 * W;
+            const fy = ((fl.y + animTime * fl.spd) % 1) * H;
+            ctx.beginPath();
+            ctx.arc(fx, fy, fl.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // ---------- Main Loop ----------
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      syncMenus();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
