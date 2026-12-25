@@ -600,7 +600,7 @@
 
           <button class="play-btn" id="startBtn">START BATTLE</button>
           <div class="hint-line">Drag / touch left &amp; right, or use A / D &amp; Arrow keys • Auto-fire always on</div>
-          <div style="text-align:center; font-size:10px; letter-spacing:0.6px; color:#64748b; margin-top:-6px;">v1.4</div>
+          <div style="text-align:center; font-size:10px; letter-spacing:0.6px; color:#64748b; margin-top:-6px;">v1.5</div>
         </div>
       </div>
 
@@ -663,9 +663,9 @@
             <div class="info-item"><strong>Controls:</strong> Auto-fire is always on. Drag/touch left &amp; right or use <strong>A / D</strong> / Arrow keys to steer your squad.</div>
             <div class="info-item"><strong>Three Lanes:</strong> Run through left <strong>+1 blue gates</strong> for steady troops, clear the center enemy stream (dodge red <strong>−X</strong> gates), and shoot right <strong>bonus barrels / gift boxes</strong> for big squad boosts (+15 to +33).</div>
             <div class="info-item"><strong>Enemy Tiers:</strong> Every area has 3 enemy strengths—heavier units (Horse Knights, Catapults, Monkeys, Brute Zombies, Icicle Snowmen) take more shots and show an HP bar when damaged.</div>
-            <div class="info-item"><strong>Formation Power-Ups:</strong> Catch fast tiles to shift for 10s into <strong>LINE</strong> (wide spread), <strong>COLUMN</strong> (+25% damage), or <strong>DELTA</strong> (+18% fire rate). Trade-off: left-lane gates flip to red <strong>−1</strong> at half speed while active!</div>
+            <div class="info-item"><strong>Formation Power-Ups:</strong> Catch fast tiles to shift for 10s into <strong>LINE</strong> (wide spread), <strong>COLUMN</strong> (+25% damage), or <strong>DELTA</strong> (+18% fire rate). Trade-off: left-lane gates flip to red <strong>−1</strong> moving <strong>twice as fast</strong> while active!</div>
             <div class="info-item"><strong>No Free Passes:</strong> Every enemy that hits your squad or slips past the bottom line deducts <strong>1 troop</strong>. Hit 0 and the run ends.</div>
-            <div class="info-item"><strong>Unlimited Stages:</strong> Unit strength (enemy &amp; boss HP) increases <strong>+28% each stage</strong> (Boss starts at 500 HP). Separately, horde density steps up every <strong>25% of stage progress</strong> with larger, faster waves.</div>
+            <div class="info-item"><strong>Unlimited Stages:</strong> Unit strength (enemy &amp; boss HP) increases <strong>+28% each stage</strong> (Boss starts at 500 HP). Separately, horde density steps up every <strong>25% of stage progress</strong>. Every 5 stages, horde speed rises <strong>+10%</strong> and more red negative gates appear. Bosses patrol side-to-side (faster after Stage 5).</div>
             <div class="info-item"><strong>Upgrades &amp; Coins:</strong> Earn coins every 3 kills (+1), breaking barrels/gifts (+4), defeating bosses (+25), and clearing stages (30 + stage × 12). Spend them on permanent Start Squad, Fire Rate, and Damage upgrades saved in your browser.</div>
           </div>
           <button class="play-btn" id="closeInfoBtn">GOT IT</button>
@@ -1283,7 +1283,7 @@
             hp, maxHp: hp,
             kind: arch.kind,
             scoreVal: arch.score,
-            speed: (0.105 + Math.random() * 0.015) * arch.speedMult,
+            speed: (0.105 + Math.random() * 0.015) * arch.speedMult * getHordeStageSpeedMult(),
             wobble: Math.random() * Math.PI * 2,
             flash: 0
           });
@@ -1367,6 +1367,13 @@
         return 1 + runTime / 58;
       }
 
+      function getHordeStageSpeedMult() {
+        // +10% starting horde speed every 5 levels
+        const levelRef = mode === "stages" ? runStage : endlessWave;
+        const tiers = Math.floor(levelRef / 5);
+        return 1 + tiers * 0.10;
+      }
+
       function getDensityTier() {
         // Horde density steps up separately every 25% of stage progress (0, 1, 2, 3)
         if (mode === "stages") {
@@ -1381,12 +1388,17 @@
         bossSpawned = true;
         const diff = getDifficultyFactor();
         const hp = Math.round((mode === "stages" ? 500 : 620) * diff);
+        const levelRef = mode === "stages" ? runStage : endlessWave;
+        const swaySpeed = levelRef <= 5 ? 0.65 : Math.min(2.6, 0.65 + (levelRef - 5) * 0.12);
         boss = {
           laneX: 0,
           z: 0.02,
           hp,
           maxHp: hp,
           speed: 0.044 + Math.min(0.024, (diff - 1) * 0.008),
+          swayPhase: 0,
+          swaySpeed,
+          swayAmp: 0.42,
           flash: 0
         };
         sfxBossSpawn();
@@ -1412,7 +1424,7 @@
             maxHp: hp,
             kind: arch.kind,
             scoreVal: arch.score,
-            speed: (0.105 + Math.random() * 0.018 + Math.min(0.045, (diff - 1) * 0.01)) * arch.speedMult,
+            speed: (0.105 + Math.random() * 0.018 + Math.min(0.045, (diff - 1) * 0.01)) * arch.speedMult * getHordeStageSpeedMult(),
             wobble: Math.random() * Math.PI * 2,
             flash: 0
           });
@@ -1504,7 +1516,7 @@
             ? -1
             : ((mode === "endless" && endlessWave >= 4 && Math.random() < 0.25) ? 2 : 1);
           plusGates.push({ laneX: -0.74, z: 0.0, val, hit: false });
-          plusGateTimer = formActive ? 0.64 : (boss ? 0.42 : 0.32);
+          plusGateTimer = formActive ? 0.20 : (boss ? 0.42 : 0.32);
         }
 
         enemyTimer -= dt;
@@ -1522,8 +1534,14 @@
 
         negGateTimer -= dt;
         if (negGateTimer <= 0 && !boss) {
+          const levelRef = mode === "stages" ? runStage : endlessWave;
+          const tiers5 = Math.floor(levelRef / 5);
           spawnNegGate();
-          negGateTimer = 7.5 + Math.random() * 4.5;
+          if (tiers5 >= 1 && Math.random() < Math.min(0.65, 0.28 + tiers5 * 0.12)) {
+            setTimeout(() => { if (state === "playing" && !boss) spawnNegGate(); }, 450);
+          }
+          const baseCd = Math.max(2.6, 7.5 - tiers5 * 1.15);
+          negGateTimer = baseCd + Math.random() * Math.max(1.5, 4.5 - tiers5 * 0.6);
         }
 
         // Fast-moving Formation power-up tile
@@ -1675,7 +1693,7 @@
         }
 
         // Move left-lane gates (+1 normal speed, or -1 at half speed while a formation is active)
-        const leftGateSpeed = activeForm !== "cluster" ? speedBase * 0.5 : speedBase;
+        const leftGateSpeed = activeForm !== "cluster" ? speedBase * 2.0 : speedBase;
         for (let i = plusGates.length - 1; i >= 0; i--) {
           const g = plusGates[i];
           g.z += leftGateSpeed * dt;
@@ -1772,9 +1790,11 @@
           }
         }
 
-        // Move boss
+        // Move boss (advancing forward while swaying back and forth)
         if (boss) {
           boss.z += boss.speed * dt;
+          boss.swayPhase += boss.swaySpeed * dt;
+          boss.laneX = Math.sin(boss.swayPhase) * boss.swayAmp;
           if (boss.flash > 0) boss.flash -= dt;
           if (boss.z >= 0.89) {
             finishRun(false);

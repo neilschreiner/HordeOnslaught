@@ -24,4 +24,14 @@ A free, ad-free lane-runner shooter built as a single self-contained HTML5 Canva
 
 * **Mobile & Desktop Controls:** Touch/mouse drag left & right, or `A`/`D` and Arrow keys. Auto-fire is always on.
 
-The game is live at: https://neilschreiner.github.io/HordeOnslaught/
+## Hosting on GitHub Pages
+
+1. Create a new public repository on GitHub.
+
+2. Click **Add file → Upload files** and drag in `index.html`, `manifest.json`, and `README.md`.
+
+3. Commit the changes.
+
+4. Go to **Settings → Pages**, set **Source** to **Deploy from a branch**, pick `main` / `/ (root)`, and click **Save**.
+
+5. Your game will be live at `https://<your-username>.github.io/<repo-name>/`.
